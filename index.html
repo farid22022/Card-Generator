@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Executive Board Card Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@700&family=Barlow:wght@400;600;700;800&family=Montserrat:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    min-height: 100vh;
+    background: #0a1225;
+    font-family: 'Barlow', sans-serif;
+    display: flex;
+    flex-wrap: wrap;
+    overflow-x: hidden;
+  }
+
+  /* ───── LEFT PANEL ───── */
+  .panel {
+    width: 360px;
+    min-width: 320px;
+    background: #0f1c3a;
+    border-right: 1px solid rgba(255,255,255,0.07);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .panel-header {
+    padding: 24px 24px 16px;
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+    background: #0d1830;
+    flex-shrink: 0;
+  }
+  .panel-header h1 {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 15px;
+    font-weight: 800;
+    color: #fff;
+    letter-spacing: 0.5px;
+  }
+  .panel-header h1 span { color: #4f8ef7; }
+  .panel-header p { font-size: 10.5px; color: #445577; margin-top: 4px; }
+
+  .panel-body {
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+    flex: 1;
+  }
+
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: #5566aa;
+  }
+  .field input, .field textarea {
+    background: #172040;
+    border: 1px solid rgba(79,142,247,0.18);
+    border-radius: 7px;
+    padding: 9px 12px;
+    color: #ddeeff;
+    font-size: 13px;
+    font-family: 'Barlow', sans-serif;
+    outline: none;
+    transition: border-color 0.2s;
+    width: 100%;
+  }
+  .field input:focus, .field textarea:focus { border-color: #4f8ef7; }
+  .field textarea { resize: vertical; min-height: 54px; line-height: 1.4; }
+
+  /* Upload areas */
+  .upload-area {
+    border: 1.5px dashed rgba(79,142,247,0.28);
+    border-radius: 10px;
+    padding: 14px 12px 10px;
+    text-align: center;
+    cursor: pointer;
+    background: rgba(79,142,247,0.03);
+    position: relative;
+    transition: all 0.2s;
+  }
+  .upload-area:hover { border-color: #4f8ef7; background: rgba(79,142,247,0.07); }
+  .upload-area input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; z-index: 2; }
+  .upload-area .ua-icon { font-size: 20px; line-height: 1; }
+  .upload-area .ua-label { font-size: 11px; font-weight: 700; color: #4f8ef7; margin: 4px 0 1px; }
+  .upload-area .ua-hint  { font-size: 10px; color: #445; }
+  .thumb-row { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 8px; min-height: 0; }
+  .thumb-img { width: 48px; height: 48px; border-radius: 6px; object-fit: cover; display: none; border: 1.5px solid #4f8ef7; }
+
+  /* Status badge */
+  .status-badge {
+    display: none;
+    align-items: center;
+    gap: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 20px;
+    white-space: nowrap;
+  }
+  .status-badge.loading { display: inline-flex; background: rgba(79,142,247,0.12); color: #4f8ef7; border: 1px solid rgba(79,142,247,0.28); }
+  .status-badge.success { display: inline-flex; background: rgba(52,211,153,0.10); color: #34d399; border: 1px solid rgba(52,211,153,0.22); }
+  .status-badge.error   { display: inline-flex; background: rgba(248,113,113,0.10); color: #f87171; border: 1px solid rgba(248,113,113,0.22); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spinner { width: 9px; height: 9px; border: 1.5px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: spin 0.6s linear infinite; flex-shrink: 0; }
+
+  /* Logo row */
+  .logo-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .logo-upload { position: relative; }
+  .logo-upload input { position: absolute; inset: 0; opacity: 0; cursor: pointer; z-index: 2; }
+  .logo-box {
+    border: 1.5px dashed rgba(79,142,247,0.28);
+    border-radius: 8px;
+    padding: 10px 8px 8px;
+    text-align: center;
+    background: rgba(79,142,247,0.03);
+    transition: border-color 0.2s;
+    cursor: pointer;
+    min-height: 90px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+  }
+  .logo-box:hover { border-color: #4f8ef7; }
+  .logo-box img { width: 36px; height: 36px; object-fit: contain; display: none; }
+  .logo-box .lb-label { font-size: 10px; font-weight: 700; color: #5566aa; }
+  .logo-box .lb-hint  { font-size: 9px;  color: #33446a; }
+
+  /* Buttons */
+  .panel-footer {
+    padding: 14px 20px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+    flex-shrink: 0;
+  }
+  .btn-dl {
+    background: linear-gradient(135deg, #1a40c0, #3b82f6);
+    color: #fff;
+    border: none;
+    border-radius: 9px;
+    padding: 13px;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 4px 18px rgba(59,130,246,0.38);
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .btn-dl:hover { transform: translateY(-1px); box-shadow: 0 6px 22px rgba(59,130,246,0.5); }
+
+  /* ───── PREVIEW AREA ───── */
+  .preview-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 32px;
+    gap: 14px;
+    background: #070e20;
+  }
+  #cardCanvas {
+    display: block;
+    width: 540px;
+    height: 540px;
+    border-radius: 6px;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.75);
+  }
+  .preview-note { font-size: 11px; color: #2a3a5a; text-align: center; }
+  .page-footer {
+    width: 100%;
+    padding: 14px 24px 18px;
+    background: #09101f;
+    border-top: 1px solid rgba(255,255,255,0.08);
+    text-align: center;
+    color: #dbe6ff;
+    font-size: 14px;
+    line-height: 1.7;
+  }
+  .page-footer strong {
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+  }
+
+  @media (max-width: 960px) {
+    body { flex-direction: column; }
+    .panel { width: 100%; min-width: unset; }
+    #cardCanvas { width: 320px; height: 320px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ══════ LEFT PANEL ══════ -->
+<div class="panel">
+  <div class="panel-header">
+    <h1>Board Card <span>Generator</span></h1>
+    <p>Live preview · Backgrounds auto-removed via remove.bg</p>
+  </div>
+
+  <div class="panel-body">
+
+    <!-- PHOTO -->
+    <div class="field">
+      <label>Person Photo</label>
+      <div class="upload-area">
+        <input type="file" id="photoInput" accept="image/*">
+        <div class="ua-icon">📸</div>
+        <div class="ua-label">Click to upload photo</div>
+        <div class="ua-hint">Background removed automatically</div>
+        <div class="thumb-row">
+          <img class="thumb-img" id="photoThumb" src="" alt="">
+          <span class="status-badge" id="photoStatus"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- NAME -->
+    <div class="field">
+      <label>Full Name</label>
+      <input type="text" id="nameInput" value="ARONNO KUMAR GHOSH" placeholder="e.g. ARONNO KUMAR GHOSH">
+    </div>
+
+    <!-- POSITION -->
+    <div class="field">
+      <label>Position / Role</label>
+      <input type="text" id="memberInput" value="Joint Secretary" placeholder="e.g. Joint Secretary">
+    </div>
+
+    <!-- DISCIPLINE -->
+    <div class="field">
+      <label>Discipline / Department</label>
+      <input type="text" id="disciplineInput" value="History & Civilization Discipline" placeholder="Discipline name">
+    </div>
+
+    <!-- YEAR -->
+    <div class="field">
+      <label>Batch Year</label>
+      <input type="text" id="yearInput" value="23" placeholder="e.g. 23">
+    </div>
+
+    <!-- ORG NAME -->
+    <div class="field">
+      <label>Organisation Name (Enter = new line)</label>
+      <textarea id="orgInput">Magura Students'Association
+of Khulna University</textarea>
+    </div>
+
+    <!-- BOARD YEAR -->
+    <div class="field">
+      <label>Board Year</label>
+      <input type="text" id="boardYearInput" value="2025-26" placeholder="e.g. 2025-26">
+    </div>
+
+    <!-- LOGOS -->
+    <div class="field">
+      <label>Logos — backgrounds removed automatically</label>
+      <div class="logo-row">
+        <div class="logo-upload">
+          <input type="file" id="kuLogoInput" accept="image/*">
+          <div class="logo-box">
+            <img id="kuLogoThumb" src="" alt="">
+            <div class="lb-label">Univ. Logo</div>
+            <div class="lb-hint">top-left</div>
+            <span class="status-badge" id="kuStatus" style="margin-top:3px"></span>
+          </div>
+        </div>
+        <div class="logo-upload">
+          <input type="file" id="msaLogoInput" accept="image/*">
+          <div class="logo-box">
+            <img id="msaLogoThumb" src="" alt="">
+            <div class="lb-label">Org Logo</div>
+            <div class="lb-hint">bottom-right</div>
+            <span class="status-badge" id="msaStatus" style="margin-top:3px"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /panel-body -->
+
+  <div class="panel-footer">
+    <button class="btn-dl" onclick="downloadCard()">⬇ Download Card as PNG</button>
+  </div>
+</div><!-- /panel -->
+
+<!-- ══════ CANVAS PREVIEW ══════ -->
+<div class="preview-area">
+  <canvas id="cardCanvas" width="1080" height="1080"></canvas>
+  <div class="preview-note">1080 × 1080 px — Download saves at full resolution</div>
+</div>
+
+<footer class="page-footer">
+  <strong>Md. Farid Hossen Rehad</strong><br>
+  CSE Discipline 22 batch<br>
+  email: mdfaridhossenrehad@gmail.com
+</footer>
+
+<script>
+/* ─────────────────────────────────────────
+   CONFIG
+───────────────────────────────────────── */
+const RMBG_KEY = 'qgafahjusbLEQwTPLtBYgYTR';
+const W = 1080, H = 1080;
+
+/* ─────────────────────────────────────────
+   STATE
+───────────────────────────────────────── */
+let photoImg   = null;
+let kuLogoImg  = null;
+let msaLogoImg = null;
+
+/* ─────────────────────────────────────────
+   UTILITIES
+───────────────────────────────────────── */
+const fileToDataUrl = file => new Promise((res, rej) => {
+  const r = new FileReader();
+  r.onload = e => res(e.target.result);
+  r.onerror = rej;
+  r.readAsDataURL(file);
+});
+
+const blobToDataUrl = blob => new Promise((res, rej) => {
+  const r = new FileReader();
+  r.onload = e => res(e.target.result);
+  r.onerror = rej;
+  r.readAsDataURL(blob);
+});
+
+const loadImg = src => new Promise((res, rej) => {
+  const img = new Image();
+  img.onload = () => res(img);
+  img.onerror = rej;
+  img.src = src;
+});
+
+/* ─────────────────────────────────────────
+   REMOVE.BG
+───────────────────────────────────────── */
+async function removeBackground(file) {
+  const fd = new FormData();
+  fd.append('image_file', file);
+  fd.append('size', 'auto');
+
+  const res = await fetch('https://api.remove.bg/v1.0/removebg', {
+    method: 'POST',
+    headers: { 'X-Api-Key': RMBG_KEY },
+    body: fd,
+  });
+
+  if (!res.ok) {
+    let msg = `HTTP ${res.status}`;
+    try { const j = await res.json(); msg = j?.errors?.[0]?.title || msg; } catch(_) {}
+    throw new Error(msg);
+  }
+
+  return blobToDataUrl(await res.blob());
+}
+
+/* ─────────────────────────────────────────
+   STATUS
+───────────────────────────────────────── */
+function setStatus(id, state, text) {
+  const el = document.getElementById(id);
+  el.className = 'status-badge ' + state;
+  el.innerHTML = state === 'loading'
+    ? `<span class="spinner"></span>${text}`
+    : text;
+  el.style.display = state ? 'inline-flex' : 'none';
+}
+
+/* ─────────────────────────────────────────
+   UPLOAD HANDLER
+───────────────────────────────────────── */
+async function handleUpload(file, type) {
+  const ids = { photo:'photoStatus', ku:'kuStatus', msa:'msaStatus' };
+  const thumbs = { photo:'photoThumb', ku:'kuLogoThumb', msa:'msaLogoThumb' };
+  const statusId = ids[type], thumbId = thumbs[type];
+
+  setStatus(statusId, 'loading', 'Removing BG…');
+
+  // Show original immediately
+  try {
+    const origUrl = await fileToDataUrl(file);
+    const origImg = await loadImg(origUrl);
+    applyImg(type, origImg);
+    showThumb(thumbId, origUrl);
+    drawCard();
+  } catch(_) {}
+
+  // remove.bg call
+  try {
+    const removedUrl = await removeBackground(file);
+    const removedImg = await loadImg(removedUrl);
+    applyImg(type, removedImg);
+    showThumb(thumbId, removedUrl);
+    setStatus(statusId, 'success', '✓ BG removed');
+    drawCard();
+  } catch(e) {
+    setStatus(statusId, 'error', '✗ ' + e.message);
+  }
+}
+
+function applyImg(type, img) {
+  if (type === 'photo') photoImg   = img;
+  if (type === 'ku')    kuLogoImg  = img;
+  if (type === 'msa')   msaLogoImg = img;
+}
+
+function showThumb(thumbId, url) {
+  const el = document.getElementById(thumbId);
+  el.src = url;
+  el.style.display = 'block';
+}
+
+/* ─────────────────────────────────────────
+   CANVAS HELPERS
+───────────────────────────────────────── */
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y,     x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x,     y + h, r);
+  ctx.arcTo(x,     y + h, x,     y,     r);
+  ctx.arcTo(x,     y,     x + w, y,     r);
+  ctx.closePath();
+}
+
+function drawCover(ctx, img, x, y, w, h) {
+  const a = img.width / img.height, fa = w / h;
+  let dw, dh, dx, dy;
+  if (a > fa) { dh = h; dw = dh * a; dx = x + (w - dw)/2; dy = y; }
+  else         { dw = w; dh = dw / a; dx = x; dy = y; }
+  ctx.drawImage(img, dx, dy, dw, dh);
+}
+
+function drawContain(ctx, img, x, y, w, h) {
+  const a = img.width / img.height, fa = w / h;
+  let dw, dh, dx, dy;
+  if (a > fa) { dw = w; dh = dw / a; dx = x; dy = y + (h - dh)/2; }
+  else         { dh = h; dw = dh * a; dx = x + (w - dw)/2; dy = y; }
+  ctx.drawImage(img, dx, dy, dw, dh);
+}
+
+/* ─────────────────────────────────────────
+   MAIN DRAW
+───────────────────────────────────────── */
+function drawCard() {
+  const canvas = document.getElementById('cardCanvas');
+  const ctx = canvas.getContext('2d');
+
+  const name       = (document.getElementById('nameInput').value.trim() || 'YOUR NAME').toUpperCase();
+  const member     = document.getElementById('memberInput').value.trim()     || 'Member';
+  const discipline = document.getElementById('disciplineInput').value.trim() || 'Discipline';
+  const year       = document.getElementById('yearInput').value.trim()       || '00';
+  const org        = document.getElementById('orgInput').value               || 'Organisation';
+  const boardYear  = document.getElementById('boardYearInput').value.trim()  || '2025-26';
+
+  ctx.clearRect(0, 0, W, H);
+
+  /* ── BG Gradient ── */
+  const bg = ctx.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0,    '#c3d2ee');
+  bg.addColorStop(0.3,  '#b5c7eb');
+  bg.addColorStop(0.65, '#c9d6f3');
+  bg.addColorStop(1,    '#d5e1ff');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // Diagonal light streaks
+  const s1 = ctx.createLinearGradient(0, 0, W * 0.72, H * 0.55);
+  s1.addColorStop(0, 'rgba(255,255,255,0.22)');
+  s1.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = s1; ctx.fillRect(0, 0, W, H);
+
+  const s2 = ctx.createLinearGradient(W, H, W * 0.35, H * 0.45);
+  s2.addColorStop(0, 'rgba(255,255,255,0.13)');
+  s2.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = s2; ctx.fillRect(0, 0, W, H);
+
+  /* ── PHOTO FRAME ── */
+  const FX = 48, FY = 155, FW = 388, FH = 578, FR = 30;
+  ctx.save();
+  roundRect(ctx, FX, FY, FW, FH, FR);
+  ctx.clip();
+  const fbg = ctx.createLinearGradient(FX, FY, FX + FW, FY + FH);
+  fbg.addColorStop(0, '#adc2e5');
+  fbg.addColorStop(1, '#c4d5f3');
+  ctx.fillStyle = fbg;
+  ctx.fillRect(FX, FY, FW, FH);
+  if (photoImg) drawCover(ctx, photoImg, FX, FY, FW, FH);
+  ctx.restore();
+
+  /* ── KU LOGO top-left ── */
+  if (kuLogoImg) {
+    drawContain(ctx, kuLogoImg, 28, 28, 92, 92);
+  } else {
+    ctx.save();
+    ctx.beginPath(); ctx.arc(74, 74, 43, 0, Math.PI * 2);
+    ctx.fillStyle = '#be5028'; ctx.fill();
+    ctx.strokeStyle = '#1a3a8c'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 20px serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('KU', 74, 76);
+    ctx.restore();
+  }
+
+  /* ── RIGHT CONTENT ── */
+  const RX = 476;
+
+  // Badge pill
+  ctx.font = '700 28px Barlow, sans-serif';
+  ctx.textBaseline = 'alphabetic';
+  ctx.textAlign = 'left';
+  const badgeText = `Executive Board ${boardYear}`;
+  const btw = ctx.measureText(badgeText).width;
+  const bPad = 34, bH = 56, bX = RX, bY = 145;
+  ctx.fillStyle = '#1c3d90';
+  roundRect(ctx, bX, bY, btw + bPad * 2, bH, 11);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(badgeText, bX + bPad, bY + bH / 2);
+
+  // Position title — split into up to 2 lines
+  const words = member.trim().split(/\s+/);
+  let titleLines;
+  if (words.length <= 1)      titleLines = [words[0] || ''];
+  else if (words.length === 2) titleLines = words;
+  else {
+    const m = Math.ceil(words.length / 2);
+    titleLines = [words.slice(0, m).join(' '), words.slice(m).join(' ')];
+  }
+  titleLines = titleLines.map(l => l.toUpperCase());
+
+  ctx.font = '700 108px Oswald, sans-serif';
+  ctx.fillStyle = '#1c3d90';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  const TY = 230, TLH = 100;
+  titleLines.forEach((line, i) => ctx.fillText(line, RX, TY + i * TLH));
+
+  // Org name
+  const orgLines = org.split('\n');
+  const orgY = TY + titleLines.length * TLH + 26;
+  ctx.font = '600 26px Barlow, sans-serif';
+  ctx.fillStyle = '#1c3d90';
+  ctx.textBaseline = 'top';
+  orgLines.forEach((line, i) => ctx.fillText(line.trim(), RX, orgY + i * 36));
+
+  /* ── BOTTOM BAR ── */
+  const BAR_Y = 848;
+  ctx.fillStyle = 'rgba(158, 186, 226, 0.73)';
+  ctx.fillRect(0, BAR_Y, W, H - BAR_Y);
+
+  // top separator line
+  ctx.fillStyle = 'rgba(90,130,195,0.3)';
+  ctx.fillRect(0, BAR_Y, W, 2);
+
+  // Name
+  ctx.font = '900 36px Montserrat, sans-serif';
+  ctx.fillStyle = '#1c3d90';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  ctx.fillText(name, 50, BAR_Y + 48);
+
+  // Discipline
+  ctx.font = '700 25px Barlow, sans-serif';
+  ctx.fillText(discipline, 50, BAR_Y + 100);
+
+  // Batch
+  ctx.fillText(`${year} Batch`, 50, BAR_Y + 136);
+
+  // Vertical divider
+  ctx.fillStyle = 'rgba(28,61,144,0.42)';
+  ctx.fillRect(784, BAR_Y + 26, 3, 168);
+
+  // MSA Logo
+  const ML = 170, MX = 802, MY = BAR_Y + 12;
+  if (msaLogoImg) {
+    drawContain(ctx, msaLogoImg, MX, MY, ML, ML);
+  } else {
+    ctx.save();
+    const cx = MX + ML/2, cy = MY + ML/2, cr = ML/2 - 5;
+    ctx.beginPath(); ctx.arc(cx, cy, cr, 0, Math.PI * 2);
+    ctx.strokeStyle = '#1c3d90'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, cr - 10, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#1c3d90';
+    const by = cy - 10;
+    ctx.fillRect(cx - 40, by,      18, 32);
+    ctx.fillRect(cx - 11, by - 14, 22, 46);
+    ctx.fillRect(cx + 19, by - 8,  18, 40);
+    ctx.fillRect(cx - 46, by + 32, 92, 6);
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('MSA', cx, cy + 48);
+    ctx.restore();
+  }
+}
+
+/* ─────────────────────────────────────────
+   EVENTS
+───────────────────────────────────────── */
+document.getElementById('photoInput')  .addEventListener('change', function() { if (this.files[0]) handleUpload(this.files[0], 'photo'); });
+document.getElementById('kuLogoInput') .addEventListener('change', function() { if (this.files[0]) handleUpload(this.files[0], 'ku'); });
+document.getElementById('msaLogoInput').addEventListener('change', function() { if (this.files[0]) handleUpload(this.files[0], 'msa'); });
+
+['nameInput','memberInput','disciplineInput','yearInput','orgInput','boardYearInput']
+  .forEach(id => document.getElementById(id).addEventListener('input', drawCard));
+
+/* ─────────────────────────────────────────
+   DOWNLOAD
+───────────────────────────────────────── */
+function downloadCard() {
+  const link = document.createElement('a');
+  link.download = 'executive-board-card.png';
+  link.href = document.getElementById('cardCanvas').toDataURL('image/png');
+  link.click();
+}
+
+/* ─────────────────────────────────────────
+   INIT
+───────────────────────────────────────── */
+document.fonts.ready.then(() => drawCard());
+</script>
+</body>
+</html>
